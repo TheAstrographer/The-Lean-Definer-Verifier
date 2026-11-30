@@ -1,7 +1,8 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import List, Set
-from emp_library import EmpLibrary, EmpSymbol, CustomDefinition  # adjust import
+from emp_library import EmpLibrary, EmpSymbol
+from verifier_preparer import CustomDefinition
 from synonyms import SynonymDict, build_default_synonym_dict
 
 
