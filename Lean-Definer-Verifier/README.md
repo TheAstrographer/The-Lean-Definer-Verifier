@@ -1,22 +1,14 @@
 Lean-Definer-Verifier: An Architecture for Empirical Symbol Identity and Formal Cross-Verification
 
-Mathematics lives in two registers at once. In the informal register a symbol is a living, historically sedimented object whose meaning shifts with context, discipline, and even individual habit. The same glyph \(\tau\) may denote a temperature, a circle constant, a proper time, or a topology; the arrow \(\to\) may signal implication, a function type, or a morphism. In the formal register, by contrast, every identifier must be unique and every declaration must sit inside a single, rigidly controlled namespace. When large language models are asked to generate, interpret, or verify mathematical content, these two registers collide. The model freely confuses overloaded empirical usages; the proof assistant refuses to recognise surface syntax that has not been elaborately registered. The result is either silent misidentification or an endless proliferation of ad-hoc formalisations that never stabilise.
+Mathematics lives in two registers at once. In the informal register a symbol is a living, historically sedimented object whose meaning shifts with context, discipline, and even individual habit. The same glyph τ may denote a temperature, a circle constant, a proper time, or a topology; the arrow → may signal implication, a function type, or a morphism. In the formal register, by contrast, every identifier must be unique and every declaration must sit inside a single, rigidly controlled namespace. When large language models are asked to generate, interpret, or verify mathematical content, these two registers collide. The model freely confuses overloaded empirical usages; the proof assistant refuses to recognise surface syntax that has not been elaborately registered. The result is either silent misidentification or an endless proliferation of ad-hoc formalisations that never stabilise.
 
 Lean-Definer-Verifier is offered as a deliberate architectural response to this collision. Its central claim is that the two registers should not be collapsed into one another. Instead they should be kept distinct and allowed to interact only through a controlled interface of synonym-mediated pattern matching and equation-level cross-verification. The system therefore comprises four cooperating layers whose division of labour is both practical and principled.
 
-The first layer is the Empirical Mathematical Symbol Library \(\mathcal{E}\). It is a totally ordered collection of declarative records
-
-\[
-e = \bigl(\mathrm{id},\; \mathrm{orderKey},\; \mathrm{symbol},\; \mathrm{Notations},\; \mathrm{Keywords},\; \mathrm{Signature},\; \mathrm{Patterns},\; \mathrm{Equations},\; \mathrm{Notes}\bigr).
-\]
+The first layer is the Empirical Mathematical Symbol Library E. It is a totally ordered collection of declarative records: e = (id,  orderKey,  symbol,  Notations,  Keywords,  Signature,  Patterns,  Equations,  Notes)
 
 The orderKey induces a stable linear order that runs numerically and alphabetically through infinity, guaranteeing that the library can be extended indefinitely without disturbing earlier entries. Custom definitions are cross-verified and translated against this library through synonym pattern matching. The library itself does not claim formal existence for any of its entries; it simply records, with as much fidelity as possible, the conventional notations, keywords, characterising equations, and provenance notes that practising mathematicians associate with each symbol.
 
-The second layer is the Custom Definition Space \(\mathcal{C}\). Here the user works in a private namespace whose every declaration is under explicit authorial control. A custom definition takes the form
-
-\[
-c = \bigl(\mathrm{name},\; \mathrm{type},\; \mathrm{value},\; \mathrm{Keywords}_c,\; \mathrm{Equations}_c,\; \mathrm{source}\bigr).
-\]
+The second layer is the Custom Definition Space C. Here the user works in a private namespace whose every declaration is under explicit authorial control. A custom definition takes the form: c = (name,  type,  value,  Keywordsc,  Equationsc,  source)
 
 The purpose of this space is not isolation for its own sake, but verification through Lean and Mathlib identifiers. Once a custom definition has been matched against the empirical library, the system prepares the ground for formal checking against the concrete objects already present in Mathlib or newly declared by the user.
 
