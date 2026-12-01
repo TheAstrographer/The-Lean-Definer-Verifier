@@ -4,8 +4,8 @@ open Lake DSL
 package «Lean-Definer-Verifier» where
   moreLeanArgs := #["-Dpp.unicode=true"]
 
-require mathlib from git
-  "https://github.com/leanprover-community/mathlib4.git"
+-- require mathlib from git
+--  "https://github.com/leanprover-community/mathlib4.git"
 
 @[default_target]
 lean_lib «EmpLibrary» where
