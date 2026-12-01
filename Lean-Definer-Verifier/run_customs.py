@@ -15,7 +15,7 @@ from translator import Translator
 from verifier_preparer import load_custom_definitions_jsonl, VerifierPreparer
 
 def run_customs(jsonl_name: str, out_stem: str) -> None:
-    empirics = ROOT / "data" / "empirical_library.jsonl"
+    empirics = ROOT / "CustomLibrary" / "custom_library.jsonl"
     customs  = ROOT / "CustomLibrary" / jsonl_name
     out_lean = ROOT / "EmpObligations" / f"{out_stem}_obligations.lean"
     out_json = ROOT / "EmpObligations" / f"{out_stem}_obligations.json"
