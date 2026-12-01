@@ -17,7 +17,8 @@ def residual (n : Nat) : Rat :=
 theorem residual_eq_ten_neg_pow (n : Nat) :
     residual n = (1 / 10 : Rat) ^ n := by
   unfold residual partialSum
-  exact Rat.sub_sub_self 1 ((1 / 10 : Rat) ^ n)
+  rw [Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.neg_add, Rat.neg_neg,
+      ← Rat.add_assoc, Rat.add_right_neg, Rat.zero_add]
 
 /-- 2. Geometric series closed form `a / (1 - r) = 1 / 3` for `a = 3/10`, `r = 1/10` -/
 theorem geometric_series_sum_eq_one_third :
@@ -28,7 +29,7 @@ theorem geometric_series_sum_eq_one_third :
 theorem zero_residual_identity (x : Rat) (h_dist_zero : 1 - x = 0) :
     x = 1 := by
   have h := congrArg (fun t => t + x) h_dist_zero
-  simp only [Rat.sub_add_cancel, Rat.zero_add] at h
+  rw [Rat.sub_eq_add_neg, Rat.add_assoc, Rat.neg_add_cancel, Rat.add_zero, Rat.zero_add] at h
   exact h.symm
 
 /-- 4. Division preserving equality: `0.999... / 3 = 1 / 3` -/
@@ -45,20 +46,17 @@ theorem linear_reciprocal_extraction (x : Rat)
     (h_scaled : (9 / 10 : Rat) * x = (3 / 10 : Rat)) :
     x = (1 / 3 : Rat) := by
   have h_nine : (9 : Rat) * x = 3 := by
-    have h10 := congrArg (fun t => 10 * t) h_scaled
-    have lhs : (10 : Rat) * ((9 / 10 : Rat) * x) = 9 * x := by
-      rw [← Rat.mul_assoc]
-      have c : (10 : Rat) * (9 / 10 : Rat) = 9 := by decide
-      rw [c]
-    have rhs : (10 : Rat) * (3 / 10 : Rat) = 3 := by decide
-    rw [lhs, rhs] at h10
+    have h10 := congrArg (fun t => (10 : Rat) * t) h_scaled
+    rw [← Rat.mul_assoc] at h10
+    have c1 : (10 : Rat) * (9 / 10 : Rat) = 9 := by decide
+    have c2 : (10 : Rat) * (3 / 10 : Rat) = 3 := by decide
+    rw [c1, c2] at h10
     exact h10
-  have h_div := congrArg (fun t => t / 9) h_nine
-  have lhs9 : ((9 : Rat) * x) / 9 = x := by
-    rw [Rat.mul_comm, Rat.mul_div_cancel]
-    decide
-  have rhs9 : (3 : Rat) / 9 = (1 / 3 : Rat) := by decide
-  rw [lhs9, rhs9] at h_div
+  have h_div := congrArg (fun t => (1 / 9 : Rat) * t) h_nine
+  rw [← Rat.mul_assoc] at h_div
+  have c3 : (1 / 9 : Rat) * (9 : Rat) = 1 := by decide
+  have c4 : (1 / 9 : Rat) * (3 : Rat) = (1 / 3 : Rat) := by decide
+  rw [c3, c4, Rat.one_mul] at h_div
   exact h_div
 
 /-- 6. Nine-tenths times one-third scaling: `(9/10) * (1/3) = 0.2999... = 0.3` -/
