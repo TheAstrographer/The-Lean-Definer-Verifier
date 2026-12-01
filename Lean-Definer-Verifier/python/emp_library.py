@@ -26,6 +26,12 @@ class EmpSymbol:
         self._norm_keywords = {k.lower().strip() for k in self.keywords if k.strip()}
         self._norm_equations = {self._normalize_eq(eq) for eq in self.key_equations}
 
+    def __hash__(self) -> int:
+        return hash(self.id)
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, EmpSymbol) and self.id == other.id
+
     @staticmethod
     def _normalize_eq(eq: str) -> str:
         eq = eq.lower().strip()
