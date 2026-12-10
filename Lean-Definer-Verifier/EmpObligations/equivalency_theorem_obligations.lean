@@ -74,7 +74,7 @@ theorem complementary_reciprocal_scaling :
   simp [half_comp]
   field_simp
 
-/-! ### 6. Residual Horizon (conceptual formalization)
+/-! ### 6. Residual Horizon
      The product of reciprocal and half-complement approaches 1
      from below, leaving a residual of the form 10^{-P}.
 -/
