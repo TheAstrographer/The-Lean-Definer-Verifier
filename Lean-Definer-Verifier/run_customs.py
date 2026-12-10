@@ -55,3 +55,5 @@ if __name__ == "__main__":
     run_customs("custom_inverse_operator.jsonl", "inverse_operator")
 
     # run_customs("Dividing_by_1_and_3.jsonl", "dividing_by_1_and_3")
+
+    # run_customs("equivalency_theorem.jsonl", "equivalency_theorem")
