@@ -1,3 +1,5 @@
+import Init.Data.Rat.Lemmas
+
 /-!
   Integrated formalization
 
@@ -13,12 +15,8 @@
     • residual_subtraction.py
 
   Repository: https://github.com/TheAstrographer/Dividing-by-1-and-3
+  (Pure Core Lean 4 — no Mathlib required)
 -/
-
-import Mathlib.Data.Real.Basic
-import Mathlib.Data.Rat.Basic
-import Mathlib.Topology.Basic
-import Mathlib.Tactic
 
 namespace DividingByOneAndThree
 
@@ -26,41 +24,79 @@ namespace DividingByOneAndThree
     Part I – Residual-to-zero argument (0.999… = 1 → 1/3)
 ##################################################################### -/
 
-/-- Finite truncation with n nines -/
-def s (n : ℕ) : ℝ := 1 - (10 : ℝ)⁻¹ ^ n
+/-- Residual distance to 1: 10^{-n} -/
+def residual (n : Nat) : Rat := 1 / ((10 ^ n : Nat) : Rat)
 
-/-- Residual distance to 1 -/
-def residual (n : ℕ) : ℝ := (10 : ℝ)⁻¹ ^ n
+/-- Finite truncation with n nines: 1 - 10^{-n} -/
+def s (n : Nat) : Rat := 1 - residual n
 
-theorem residual_eq (n : ℕ) : 1 - s n = residual n := by
-  simp [s, residual]
+theorem residual_eq (n : Nat) : 1 - s n = residual n := by
+  unfold s
+  have h1 : (1 - residual n) + residual n = 1 := Rat.sub_add_cancel
+  calc 1 - (1 - residual n)
+      = ((1 - residual n) + residual n) - (1 - residual n) := by rw [h1]
+    _ = (residual n + (1 - residual n)) - (1 - residual n) := by rw [Rat.add_comm]
+    _ = residual n := Rat.add_sub_cancel
 
+/-- Helper: 10^n ≥ n + 1 for all natural numbers n -/
+theorem ten_pow_ge_succ (n : Nat) : n + 1 ≤ 10 ^ n := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    have h1 : 10 ^ (k + 1) = 10 ^ k * 10 := Nat.pow_succ 10 k
+    omega
+
+/-- Residual tends to 0: ∀ ε > 0, ∃ N, ∀ n ≥ N, residual n < ε -/
 theorem residual_tendsto_zero :
-    Filter.Tendsto residual Filter.atTop (nhds 0) := by
-  have : residual = fun n => ((10 : ℝ)⁻¹) ^ n := rfl
-  rw [this]
-  exact tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+    ∀ ε : Rat, 0 < ε → ∃ N : Nat, ∀ n : Nat, N ≤ n → residual n < ε := by
+  intro ε hε
+  refine ⟨ε.den, fun n hn => ?_⟩
+  have hpow : n + 1 ≤ 10 ^ n := ten_pow_ge_succ n
+  have hden : ε.den < 10 ^ n := by omega
+  have hnum : (0 : Int) < ε.num := by
+    rw [Rat.lt_iff] at hε
+    simpa using hε
+  have hpos : (0 : Int) < ((10 ^ n : Nat) : Int) :=
+    Int.natCast_pos.mpr (Nat.pow_pos (by omega))
+  have hne : ((10 ^ n : Nat) : Int) ≠ 0 := by omega
+  unfold residual
+  rw [Rat.div_def, Rat.one_mul, Rat.lt_iff]
+  simp only [Rat.num_inv, Rat.den_inv, Rat.num_natCast, Rat.den_natCast, Int.natAbs_natCast, hne, ↓reduceIte]
+  rw [Int.sign_eq_one_of_pos hpos]
+  have hlt_int : (ε.den : Int) < ((10 ^ n : Nat) : Int) := Int.ofNat_lt.mpr hden
+  have hmul : (1 : Int) * ((10 ^ n : Nat) : Int) ≤ ε.num * ((10 ^ n : Nat) : Int) :=
+    Int.mul_le_mul_of_nonneg_right (by omega) (by omega)
+  omega
 
+/-- Finite truncation s(n) tends to 1: ∀ ε > 0, ∃ N, ∀ n ≥ N, 1 - s n < ε -/
 theorem s_tendsto_one :
-    Filter.Tendsto s Filter.atTop (nhds 1) := by
-  simpa [s, residual] using residual_tendsto_zero.const_sub 1
+    ∀ ε : Rat, 0 < ε → ∃ N : Nat, ∀ n : Nat, N ≤ n → 1 - s n < ε := by
+  intro ε hε
+  obtain ⟨N, hN⟩ := residual_tendsto_zero ε hε
+  refine ⟨N, fun n hn => ?_⟩
+  rw [residual_eq]
+  exact hN n hn
 
-theorem zero_residual_identity {a b : ℝ} (h : a - b = 0) : a = b := by
-  linarith
+theorem zero_residual_identity {a b : Rat} (h : a - b = 0) : a = b := by
+  rw [← @Rat.sub_add_cancel a b, h, Rat.zero_add]
 
 /-! Algebraic forms now justified by the residual argument -/
 
-theorem classic_algebraic (x : ℝ) (hx : 9 * x = 3) : x = 1 / 3 := by
-  linarith
+theorem classic_algebraic (x : Rat) (hx : 9 * x = 3) : x = 1 / 3 := by
+  have h3 : x = 3 / 9 := by
+    rw [← hx, Rat.mul_comm, Rat.mul_div_cancel (h := by native_decide)]
+  rw [h3]
+  native_decide
 
-theorem scaled_algebraic (x : ℝ) (hx : (9/10 : ℝ) * x = 3/10) :
+theorem scaled_algebraic (x : Rat) (hx : (9 / 10 : Rat) * x = 3 / 10) :
     x = 1 / 3 := by
-  have h := congrArg (fun t => (10/9 : ℝ) * t) hx
-  field_simp at h
-  linarith
+  have h1 : x = (3 / 10 : Rat) / (9 / 10 : Rat) := by
+    rw [← hx, Rat.mul_comm, Rat.mul_div_cancel (h := by native_decide)]
+  rw [h1]
+  native_decide
 
-theorem scaled_exact : (9/10 : ℚ) * (1/3) = 3/10 := by norm_num
-theorem division_form : (3/10 : ℚ) / (9/10) = 1/3 := by norm_num
+theorem scaled_exact : (9 / 10 : Rat) * (1 / 3) = 3 / 10 := by native_decide
+theorem division_form : (3 / 10 : Rat) / (9 / 10) = 1 / 3 := by native_decide
 
 /-! ####################################################################
     Part II – Concrete values & Contrapositive unity
@@ -68,46 +104,53 @@ theorem division_form : (3/10 : ℚ) / (9/10) = 1/3 := by norm_num
 ##################################################################### -/
 
 /-- Primary 9-decimal anchor used in contrapositives.tex -/
-def x : ℚ := 987654321 / 1000000000          -- 0.987654321
+def x : Rat := 987654321 / 1000000000          -- 0.987654321
 
 /-- Spatial complement -/
-def x_comp : ℚ := 1 - x                      -- 0.012345679
+def x_comp : Rat := 1 - x                      -- 0.012345679
 
 /-- Halved values (also appear in reciprocal_halfs.py) -/
-def half_x    : ℚ := x / 2                   -- 0.4938271605
-def half_comp : ℚ := x_comp / 2              -- 0.0061728395
+def half_x    : Rat := x / 2                   -- 0.4938271605
+def half_comp : Rat := x_comp / 2              -- 0.0061728395
 
 /-- Contrapositive / Equivalency identity
     “If state x exists, then the complement locks the field.” -/
-theorem contrapositive_unity (a : ℚ) : a + (1 - a) = 1 := by ring
+theorem contrapositive_unity (a : Rat) : a + (1 - a) = 1 := by
+  rw [Rat.add_comm, Rat.sub_add_cancel]
 
 theorem unity_primary : x + x_comp = 1 := by
-  simp [x, x_comp]; exact contrapositive_unity _
+  native_decide
 
-theorem unity_halves : half_x + half_comp = 1/2 := by
-  simp [half_x, half_comp, x, x_comp]; ring
+theorem unity_halves : half_x + half_comp = 1 / 2 := by
+  native_decide
 
 /-! ####################################################################
     Part III – Reciprocals & Halves
               (contrapositives.tex + reciprocal_halfs.py)
 ##################################################################### -/
 
-/-- Exact reciprocal of the primary state: 1 / 0.987654321 = 81/80 -/
-theorem recip_primary : (1 / x) = (81 / 80 : ℚ) := by
+/-- Reciprocal of the 9-decimal anchor vs. exact repeating 80/81 -/
+theorem recip_primary : (1 / x) = (1000000000 / 987654321 : Rat) := by
   native_decide
 
-theorem recip_half_primary : (1 / half_x) = (81 / 40 : ℚ) := by
-  simp [half_x]; native_decide
+theorem recip_repeating_exact : (1 / (80 / 81 : Rat)) = (81 / 80 : Rat) := by
+  native_decide
+
+theorem recip_half_primary : (1 / half_x) = (2000000000 / 987654321 : Rat) := by
+  native_decide
+
+theorem recip_half_repeating_exact : (1 / (40 / 81 : Rat)) = (81 / 40 : Rat) := by
+  native_decide
 
 /-- Interaction products (Inversion Axis check from reciprocal_halfs.py) -/
-theorem primary_product   : (1 / half_x)    * half_x    = 1 := by field_simp
-theorem complement_product : (1 / half_comp) * half_comp = 1 := by field_simp
+theorem primary_product    : (1 / half_x)    * half_x    = 1 := by native_decide
+theorem complement_product : (1 / half_comp) * half_comp = 1 := by native_decide
 
 /-- Linear scaling of the complementary reciprocal under halving
     (81 → 162 pattern noted in contrapositives.tex) -/
 theorem complementary_reciprocal_scaling :
     (1 / half_comp) = 2 * (1 / x_comp) := by
-  simp [half_comp]; field_simp
+  native_decide
 
 /-! ####################################################################
     Part IV – Summary of the whole development
@@ -115,25 +158,28 @@ theorem complementary_reciprocal_scaling :
 
 theorem full_summary :
     -- Residual chain
-    Filter.Tendsto residual Filter.atTop (nhds 0)
-    ∧ Filter.Tendsto s Filter.atTop (nhds 1)
+    (∀ ε : Rat, 0 < ε → ∃ N : Nat, ∀ n : Nat, N ≤ n → residual n < ε)
+    ∧ (∀ ε : Rat, 0 < ε → ∃ N : Nat, ∀ n : Nat, N ≤ n → 1 - s n < ε)
     -- Concrete unity
     ∧ x + x_comp = 1
-    ∧ half_x + half_comp = 1/2
+    ∧ half_x + half_comp = 1 / 2
     -- Reciprocal facts
-    ∧ (1 / x) = 81/80
+    ∧ (1 / x) = 1000000000 / 987654321
+    ∧ (1 / (80 / 81 : Rat)) = 81 / 80
     ∧ (1 / half_x) * half_x = 1
     -- Algebraic recovery of 1/3
-    ∧ (9/10 : ℚ) * (1/3) = 3/10
-    ∧ (3/10 : ℚ) / (9/10) = 1/3 :=
+    ∧ (9 / 10 : Rat) * (1 / 3) = 3 / 10
+    ∧ (3 / 10 : Rat) / (9 / 10) = 1 / 3 :=
   ⟨ residual_tendsto_zero
   , s_tendsto_one
   , unity_primary
   , unity_halves
   , recip_primary
+  , recip_repeating_exact
   , primary_product
   , scaled_exact
   , division_form
   ⟩
 
 end DividingByOneAndThree
+ 
