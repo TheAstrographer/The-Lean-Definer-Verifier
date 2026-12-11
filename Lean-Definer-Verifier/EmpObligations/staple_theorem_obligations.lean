@@ -44,4 +44,3 @@ theorem obligation_ordered_pair_ext (x y x' y' : Rat) :
     rw [hx, hy]
 
 end JCRIN.StapleTheorem.Obligations
- 
