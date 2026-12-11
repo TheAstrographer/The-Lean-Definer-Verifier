@@ -59,3 +59,5 @@ if __name__ == "__main__":
     # run_customs("equivalency_theorem.jsonl", "equivalency_theorem")
 
     # run_customs("staple_theorem.jsonl", "staple_theorem")
+
+    # run_customs("selort.jsonl", "selort")
