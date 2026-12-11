@@ -61,3 +61,5 @@ if __name__ == "__main__":
     # run_customs("staple_theorem.jsonl", "staple_theorem")
 
     # run_customs("selort.jsonl", "selort")
+
+    # run_customs("denominator_tau,jsonl", "denominator_tau")
