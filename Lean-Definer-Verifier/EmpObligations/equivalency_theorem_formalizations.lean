@@ -1,3 +1,7 @@
+import Mathlib.Data.Rat.Basic
+import Mathlib.Data.Real.Basic
+import Mathlib.Tactic
+
 /-!
   Formalization of the mathematical content of
   contrapositives.tex
@@ -6,10 +10,6 @@
   Focus: Contrapositive unity, reciprocal resonance,
   halving, and residual horizon.
 -/
-
-import Mathlib.Data.Rat.Basic
-import Mathlib.Data.Real.Basic
-import Mathlib.Tactic
 
 namespace JCRIN.Contrapositives
 
