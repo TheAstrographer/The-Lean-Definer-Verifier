@@ -5,7 +5,6 @@ import Init.Data.Rat.Lemmas
 
   • Core Infinitesimal Numberline definitions follow the Zenodo publication
     DOI: https://doi.org/10.5281/zenodo.24980343
-    (the Equivalency Theorem is deliberately not part of that publication)
 
   • Equivalency / Contrapositive unity identity is developed in:
     https://github.com/TheAstrographer/Dividing-by-1-and-3
