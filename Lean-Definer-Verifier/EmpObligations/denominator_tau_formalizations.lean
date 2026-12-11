@@ -88,12 +88,16 @@ def radToDeg (rad : Rat) : Rat := rad * (180 / π_val)
 
 theorem full_turn_is_360_deg : radToDeg τ = 360 := by
   unfold radToDeg
-  rw [tau_eq_two_pi, Rat.div_def, ← Rat.mul_assoc, Rat.mul_comm (2 * π_val) 180]
   have hpi : π_val ≠ 0 := by native_decide
-  calc 180 * (2 * π_val) * π_val⁻¹
-      = (180 * 2) * (π_val * π_val⁻¹) := by
-          rw [Rat.mul_assoc 180 2 π_val, Rat.mul_assoc (180 * 2) π_val π_val⁻¹]
-    _ = 360 * 1 := by rw [Rat.mul_inv_cancel π_val hpi]; rfl
+  have h360 : (2 : Rat) * 180 = 360 := by native_decide
+  calc τ * (180 / π_val)
+      = (2 * π_val) * (180 * π_val⁻¹) := by rw [tau_eq_two_pi, Rat.div_def]
+    _ = ((2 * π_val) * 180) * π_val⁻¹ := by rw [← Rat.mul_assoc]
+    _ = ((2 * 180) * π_val) * π_val⁻¹ := by
+          rw [Rat.mul_assoc 2 π_val 180, Rat.mul_comm π_val 180, ← Rat.mul_assoc 2 180 π_val]
+    _ = (360 * π_val) * π_val⁻¹ := by rw [h360]
+    _ = 360 * (π_val * π_val⁻¹) := by rw [Rat.mul_assoc]
+    _ = 360 * 1 := by rw [Rat.mul_inv_cancel π_val hpi]
     _ = 360 := Rat.mul_one 360
 
 /-! ### 3. Construction of the Canonical Right Triangles (triangle_φ and triangle_θ) -/
@@ -146,9 +150,22 @@ def periodTau (m : Nat) (Δt : Rat) : Rat := (m : Rat) * Δt
 theorem dimensionless_time_collapse (n m : Nat) (Δt : Rat) (hΔ : Δt ≠ 0) :
     discreteTime n Δt / periodTau m Δt = (n : Rat) / (m : Rat) := by
   unfold discreteTime periodTau
-  rw [Rat.div_def, Rat.div_def, Rat.mul_inv]
-  rw [← Rat.mul_assoc, Rat.mul_assoc (n : Rat) Δt Δt⁻¹]
-  rw [Rat.mul_inv_cancel Δt hΔ, Rat.mul_one]
+  by_cases hm : (m : Rat) = 0
+  · simp [hm, Rat.div_def]
+  · have hmΔ : (m : Rat) * Δt ≠ 0 := Rat.mul_ne_zero hm hΔ
+    have hnum : (n : Rat) * Δt = ((n : Rat) / (m : Rat)) * ((m : Rat) * Δt) := by
+      calc (n : Rat) * Δt
+          = (((n : Rat) / (m : Rat)) * (m : Rat)) * Δt := by rw [Rat.div_mul_cancel hm]
+        _ = ((n : Rat) / (m : Rat)) * ((m : Rat) * Δt) := by rw [Rat.mul_assoc]
+    rw [hnum]
+    exact Rat.mul_div_cancel (hb := hmΔ)
+
+/-- Helper: 0^k = 0 for all k ≥ 1 -/
+theorem rat_zero_pow (k : Nat) (hk : 1 ≤ k) : (0 : Rat) ^ k = 0 := by
+  induction k with
+  | zero => omega
+  | succ d ih =>
+    rw [Rat.pow_succ, Rat.mul_zero]
 
 /-- First-order decaying singularity amplitude: s(θ) = arctan(τ) / (1 + θ^k) -/
 def decayingSingularity (k : Nat) (θ_coord : Rat) : Rat :=
@@ -158,8 +175,7 @@ def decayingSingularity (k : Nat) (θ_coord : Rat) : Rat :=
 theorem decaying_singularity_initial (k : Nat) (hk : 1 ≤ k) :
     decayingSingularity k 0 = θ := by
   unfold decayingSingularity
-  have hk_ne : k ≠ 0 := by omega
-  rw [Rat.zero_pow hk_ne, Rat.add_zero, Rat.div_one]
+  rw [rat_zero_pow k hk, Rat.add_zero, Rat.div_one]
 
 /-! ### 5. Defining Drift & Truncation Residual Bound (δ_N = 10^{-(N+1)} → 0) -/
 
@@ -205,11 +221,11 @@ theorem tau_ne_zero : τ ≠ 0 := by native_decide
 
 theorem lifecycle_at_zero : lifecycleTheta 0 = 0 := by
   unfold lifecycleTheta
-  exact Rat.zero_div τ
+  rw [Rat.div_def, Rat.zero_mul]
 
 theorem lifecycle_at_one_tau : lifecycleTheta τ = 1 := by
   unfold lifecycleTheta
-  exact Rat.div_self tau_ne_zero
+  rw [Rat.div_def, Rat.mul_inv_cancel τ tau_ne_zero]
 
 theorem lifecycle_at_three_tau : lifecycleTheta (3 * τ) = 3 := by
   unfold lifecycleTheta
@@ -245,37 +261,41 @@ theorem phi_bias_mul_psi_eq_tau : φ_bias * Ψ = τ := by
 /-- χ_micro is the exact multiplicative inverse of Ψ -/
 theorem chi_micro_mul_psi_eq_one : χ_micro * Ψ = 1 := by
   unfold χ_micro
-  exact Rat.div_mul_cancel psi_ne_zero
 
+exact Rat.div_mul_cancel psi_ne_zero
 /-- Bridge identity: φ_bias = τ * χ_micro -/
 theorem phi_bias_eq_tau_mul_chi_micro : φ_bias = τ * χ_micro := by
   unfold φ_bias χ_micro
   rw [Rat.div_def, Rat.div_def, Rat.one_mul]
-
 /-- Verbatim Handwritten Bridge Identity:
-      (1 / a_ψ) * (a_ψ / e) = e⁻¹  ⇔  a_ψ = exp((e^{a_ψ Re(τ)} - 1) / (a_ψ Re(τ))) = e¹ -/
+(1 / a_ψ) * (a_ψ / e) = e⁻¹  ⇔  a_ψ = exp((e^{a_ψ Re(τ)} - 1) / (a_ψ Re(τ))) = e¹ -/
 theorem handwritten_bridge_cancellation (a e : Rat) (ha : a ≠ 0) (he : e ≠ 0) :
-    (1 / a) * (a / e) = 1 / e := by
-  rw [Rat.div_def, Rat.div_def, Rat.one_mul, ← Rat.mul_assoc, Rat.inv_mul_cancel a ha, Rat.one_mul]
+(1 / a) * (a / e) = 1 / e := by
+have _ := he
+calc (1 / a) * (a / e)
+= (1 * a⁻¹) * (a * e⁻¹) := by rw [Rat.div_def, Rat.div_def]
+_ = a⁻¹ * (a * e⁻¹) := by rw [Rat.one_mul]
+_ = (a⁻¹ * a) * e⁻¹ := by rw [← Rat.mul_assoc]
+_ = 1 * e⁻¹ := by rw [Rat.inv_mul_cancel a ha]
+_ = 1 / e := by rw [Rat.div_def]
 
 /-- Master Synthesis Theorem for Tau Irrational Transcendence -/
 theorem tau_transcendence_master_synthesis :
-    τ = 2 * π_val
-    ∧ φ + Ψ = θ
-    ∧ tanRatio triangle_θ = τ
-    ∧ lifecycleTheta (5 * τ) = 5
-    ∧ φ_bias * Ψ = τ
-    ∧ χ_micro * Ψ = 1
-    ∧ 0 < a_ψ
-    ∧ 0 < ε_micro :=
-  ⟨ tau_eq_two_pi
-  , theta_eq_phi_plus_psi
-  , triangle_θ_tan_eq_tau
-  , lifecycle_at_five_tau
-  , phi_bias_mul_psi_eq_tau
-  , chi_micro_mul_psi_eq_one
-  , by native_decide
-  , by native_decide
-  ⟩
-
-end JCRIN.DenominatorTau
+  τ = 2 * π_val
+  ∧ φ + Ψ = θ
+  ∧ tanRatio triangle_θ = τ
+  ∧ lifecycleTheta (5 * τ) = 5
+  ∧ φ_bias * Ψ = τ
+  ∧ χ_micro * Ψ = 1
+  ∧ 0 < a_ψ
+  ∧ 0 < ε_micro :=
+⟨ tau_eq_two_pi
+, theta_eq_phi_plus_psi
+, triangle_θ_tan_eq_tau
+, lifecycle_at_five_tau
+, phi_bias_mul_psi_eq_tau
+, chi_micro_mul_psi_eq_one
+, by native_decide
+, by native_decide
+⟩
+end JCRIN.DenominatorTau 
