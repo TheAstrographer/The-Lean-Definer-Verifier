@@ -84,10 +84,13 @@ def residual (P : ℕ) : ℚ := (10 : ℚ)⁻¹ ^ P
 
 /-- The classic null-sequence statement used in the document -/
 theorem residual_tends_to_zero :
-    ∀ ε > 0, ∗ N, ∀ P ≥ N, residual P < ε := by
+    ∀ ε > 0, ∃ N, ∀ P ≥ N, residual P < ε := by
   intro ε hε
-  -- standard fact that 10^{-P} → 0
-  sorry -- (can be filled with a standard Archimedean / geometric argument)
+  obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (10 : ℚ)⁻¹ < 1)
+  refine ⟨N, fun P hP => ?_⟩
+  have hle : ((10 : ℚ)⁻¹) ^ P ≤ ((10 : ℚ)⁻¹) ^ N :=
+    pow_le_pow_of_le_one (by norm_num) (by norm_num) hP
+  exact lt_of_le_of_lt hle hN
 
 /-- Zero-residual identity (two reals that differ by zero are identical) -/
 theorem zero_residual_identity (a b : ℝ) (h : a - b = 0) : a = b := by
