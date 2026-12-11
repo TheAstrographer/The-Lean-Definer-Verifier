@@ -55,6 +55,17 @@ def scale (c : Rat) (z : ComplexRat) : ComplexRat := ⟨c * z.re, c * z.im⟩
 def mul (z w : ComplexRat) : ComplexRat :=
   ⟨z.re * w.re - z.im * w.im, z.re * w.im + z.im * w.re⟩
 
+/-! ### Helper Rat Identities in Pure Core Lean 4 -/
+
+theorem rat_sub_zero (a : Rat) : a - 0 = a := by
+  rw [Rat.sub_eq_add_neg, Rat.neg_zero, Rat.add_zero]
+
+theorem rat_sub_neg (a b : Rat) : a - (-b) = a + b := by
+  rw [Rat.sub_eq_add_neg, Rat.neg_neg]
+
+theorem rat_two_eq : (1 + 1 : Rat) = 2 := by
+  native_decide
+
 /-! ### 2. Primitive Imaginary Unit Properties -/
 
 theorem im_of_i : Im i = one_re := rfl
@@ -68,7 +79,7 @@ theorem i_squared : mul i i = ⟨-1, 0⟩ := by
 /-- Scaling a real coefficient b along the imaginary axis: b · i = (0, b) -/
 theorem real_mul_i (b : Rat) : mul ⟨b, 0⟩ i = ⟨0, b⟩ := by
   unfold mul i
-  simp only [Rat.mul_zero, Rat.zero_mul, Rat.mul_one, Rat.sub_zero, Rat.add_zero]
+  simp only [Rat.mul_zero, Rat.mul_one, rat_sub_zero, Rat.add_zero]
 
 /-- Scalar action on basis elements matches ordered-pair coordinates -/
 theorem scale_basis_one (a : Rat) : scale a basis_one = ⟨a, 0⟩ := by
@@ -93,31 +104,30 @@ theorem real_part_conjugate_formula (z : ComplexRat) :
   have h2 : z.re + z.re = z.re * 2 := by
     calc z.re + z.re = z.re * 1 + z.re * 1 := by rw [Rat.mul_one]
       _ = z.re * (1 + 1) := by rw [← Rat.mul_add]
-      _ = z.re * 2 := rfl
+      _ = z.re * 2 := by rw [rat_two_eq]
   rw [h2, Rat.mul_div_cancel (hb := by native_decide)]
 
 /-- Imaginary part recovered from z and conj(z): b = Im(z) = (z - conj(z)) / (2i) -/
 theorem imag_part_conjugate_formula (z : ComplexRat) :
     (z.im - (conj z).im) / 2 = Im z := by
   unfold conj Im
-  have hneg : z.im - (-z.im) = z.im + z.im := Rat.sub_neg z.im z.im
   have h2 : z.im + z.im = z.im * 2 := by
     calc z.im + z.im = z.im * 1 + z.im * 1 := by rw [Rat.mul_one]
       _ = z.im * (1 + 1) := by rw [← Rat.mul_add]
-      _ = z.im * 2 := rfl
-  rw [hneg, h2, Rat.mul_div_cancel (hb := by native_decide)]
+      _ = z.im * 2 := by rw [rat_two_eq]
+  rw [rat_sub_neg, h2, Rat.mul_div_cancel (hb := by native_decide)]
 
 /-- Exact vector-space form: z - conj(z) = (2 * Im(z)) · i -/
 theorem diff_conj_eq_two_im_i (z : ComplexRat) :
     sub z (conj z) = scale (2 * Im z) i := by
   rw [scale_basis_i]
   unfold sub conj Im
-  have hre : z.re - z.re = 0 := Rat.sub_self z.re
+  have hre : z.re - z.re = 0 := Rat.sub_self
   have him : z.im - (-z.im) = 2 * z.im := by
-    calc z.im - (-z.im) = z.im + z.im := Rat.sub_neg z.im z.im
+    calc z.im - (-z.im) = z.im + z.im := rat_sub_neg z.im z.im
       _ = 1 * z.im + 1 * z.im := by rw [Rat.one_mul]
       _ = (1 + 1) * z.im := by rw [← Rat.add_mul]
-      _ = 2 * z.im := rfl
+      _ = 2 * z.im := by rw [rat_two_eq]
   simp only [hre, him]
 
 /-! ### 4. The Staple Theorem: Remainder, Basis Projection & Hierarchical Decomposition -/
@@ -128,14 +138,14 @@ theorem staple_unique_real_remainder (z : ComplexRat) :
     sub z (mul ⟨Im z, 0⟩ i) = ⟨Re z, 0⟩ := by
   rw [real_mul_i]
   unfold sub Im Re
-  simp only [Rat.sub_zero, Rat.sub_self]
+  simp only [rat_sub_zero, Rat.sub_self]
 
 /-- Basis projection form: z - Im(z)·i = Re(z) · (1, 0) -/
 theorem unique_real_remainder_projection (z : ComplexRat) :
     sub z (scale (Im z) i) = scale (Re z) basis_one := by
   rw [scale_basis_i, scale_basis_one]
   unfold sub Im Re
-  simp only [Rat.sub_zero, Rat.sub_self]
+  simp only [rat_sub_zero, Rat.sub_self]
 
 /-- Canonical hierarchical decomposition: z = Re(z)·1 + Im(z)·i -/
 theorem staple_hierarchical_decomposition (z : ComplexRat) :
@@ -168,3 +178,4 @@ theorem definitive_square_root_of_one (z : ComplexRat) :
   ⟩
 
 end JCRIN.StapleTheorem
+ 
