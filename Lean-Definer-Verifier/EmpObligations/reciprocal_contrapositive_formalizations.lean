@@ -84,14 +84,14 @@ theorem zero_residual_identity {a b : Rat} (h : a - b = 0) : a = b := by
 
 theorem classic_algebraic (x : Rat) (hx : 9 * x = 3) : x = 1 / 3 := by
   have h3 : x = 3 / 9 := by
-    rw [← hx, Rat.mul_comm, Rat.mul_div_cancel (h := by native_decide)]
+    rw [← hx, Rat.mul_comm, Rat.mul_div_cancel (hb := by native_decide)]
   rw [h3]
   native_decide
 
 theorem scaled_algebraic (x : Rat) (hx : (9 / 10 : Rat) * x = 3 / 10) :
     x = 1 / 3 := by
   have h1 : x = (3 / 10 : Rat) / (9 / 10 : Rat) := by
-    rw [← hx, Rat.mul_comm, Rat.mul_div_cancel (h := by native_decide)]
+    rw [← hx, Rat.mul_comm, Rat.mul_div_cancel (hb := by native_decide)]
   rw [h1]
   native_decide
 
@@ -182,4 +182,3 @@ theorem full_summary :
   ⟩
 
 end DividingByOneAndThree
- 
