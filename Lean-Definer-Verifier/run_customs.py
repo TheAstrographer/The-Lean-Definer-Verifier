@@ -57,3 +57,5 @@ if __name__ == "__main__":
     # run_customs("Dividing_by_1_and_3.jsonl", "dividing_by_1_and_3")
 
     # run_customs("equivalency_theorem.jsonl", "equivalency_theorem")
+
+    # run_customs("staple_theorem.jsonl", "staple_theorem")
