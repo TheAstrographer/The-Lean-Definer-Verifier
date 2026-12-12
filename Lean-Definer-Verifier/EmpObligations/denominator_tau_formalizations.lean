@@ -152,7 +152,11 @@ theorem dimensionless_time_collapse (n m : Nat) (Δt : Rat) (hΔ : Δt ≠ 0) :
   unfold discreteTime periodTau
   by_cases hm : (m : Rat) = 0
   · simp [hm, Rat.div_def]
-  · have hmΔ : (m : Rat) * Δt ≠ 0 := Rat.mul_ne_zero hm hΔ
+  · have hmΔ : (m : Rat) * Δt ≠ 0 := by
+      intro h
+      cases Rat.mul_eq_zero.mp h with
+      | inl h1 => exact hm h1
+      | inr h2 => exact hΔ h2
     have hnum : (n : Rat) * Δt = ((n : Rat) / (m : Rat)) * ((m : Rat) * Δt) := by
       calc (n : Rat) * Δt
           = (((n : Rat) / (m : Rat)) * (m : Rat)) * Δt := by rw [Rat.div_mul_cancel hm]
@@ -175,7 +179,8 @@ def decayingSingularity (k : Nat) (θ_coord : Rat) : Rat :=
 theorem decaying_singularity_initial (k : Nat) (hk : 1 ≤ k) :
     decayingSingularity k 0 = θ := by
   unfold decayingSingularity
-  rw [rat_zero_pow k hk, Rat.add_zero, Rat.div_one]
+  have h1 : (1 : Rat)⁻¹ = 1 := by native_decide
+  rw [rat_zero_pow k hk, Rat.add_zero, Rat.div_def, h1, Rat.mul_one]
 
 /-! ### 5. Defining Drift & Truncation Residual Bound (δ_N = 10^{-(N+1)} → 0) -/
 
@@ -261,24 +266,25 @@ theorem phi_bias_mul_psi_eq_tau : φ_bias * Ψ = τ := by
 /-- χ_micro is the exact multiplicative inverse of Ψ -/
 theorem chi_micro_mul_psi_eq_one : χ_micro * Ψ = 1 := by
   unfold χ_micro
+  exact Rat.div_mul_cancel psi_ne_zero
 
-exact Rat.div_mul_cancel psi_ne_zero
 /-- Bridge identity: φ_bias = τ * χ_micro -/
 theorem phi_bias_eq_tau_mul_chi_micro : φ_bias = τ * χ_micro := by
   unfold φ_bias χ_micro
   rw [Rat.div_def, Rat.div_def, Rat.one_mul]
-/-- Verbatim Handwritten Bridge Identity:
-(1 / a_ψ) * (a_ψ / e) = e⁻¹  ⇔  a_ψ = exp((e^{a_ψ Re(τ)} - 1) / (a_ψ Re(τ))) = e¹ -/
-theorem handwritten_bridge_cancellation (a e : Rat) (ha : a ≠ 0) (he : e ≠ 0) :
-(1 / a) * (a / e) = 1 / e := by
-have _ := he
-calc (1 / a) * (a / e)
-= (1 * a⁻¹) * (a * e⁻¹) := by rw [Rat.div_def, Rat.div_def]
-_ = a⁻¹ * (a * e⁻¹) := by rw [Rat.one_mul]
-_ = (a⁻¹ * a) * e⁻¹ := by rw [← Rat.mul_assoc]
-_ = 1 * e⁻¹ := by rw [Rat.inv_mul_cancel a ha]
-_ = 1 / e := by rw [Rat.div_def]
 
+/-- Verbatim Handwritten Bridge Identity:
+      (1 / a_ψ) * (a_ψ / e) = e⁻¹  ⇔  a_ψ = exp((e^{a_ψ Re(τ)} - 1) / (a_ψ Re(τ))) = e¹ -/
+theorem handwritten_bridge_cancellation (a e : Rat) (ha : a ≠ 0) (he : e ≠ 0) :
+    (1 / a) * (a / e) = 1 / e := by
+  have _ := he
+  calc (1 / a) * (a / e)
+      = (1 * a⁻¹) * (a * e⁻¹) := by rw [Rat.div_def, Rat.div_def]
+    _ = a⁻¹ * (a * e⁻¹) := by rw [Rat.one_mul]
+    _ = (a⁻¹ * a) * e⁻¹ := by rw [← Rat.mul_assoc]
+    _ = 1 * e⁻¹ := by rw [Rat.inv_mul_cancel a ha]
+    _ = 1 / e := by rw [Rat.div_def]
+ 
 /-- Master Synthesis Theorem for Tau Irrational Transcendence -/
 theorem tau_transcendence_master_synthesis :
   τ = 2 * π_val
